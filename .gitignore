@@ -1,0 +1,14 @@
+node_modules
+dist
+.env
+.env.*
+.circle
+recovery_file*
+contracts/out
+contracts/cache
+traces.jsonl
+console.jsonl
+*.log
+server/data
+.outcome-demo
+lib

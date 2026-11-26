@@ -1,0 +1,161 @@
+/* Shell, typography, buttons, forms. Layout switches on the frame width (container queries), so
+   the same file drives the 1440 desktop frame and the 390 mobile frame in the prototype and real viewports in code. */
+.oc-root {
+  color: var(--oc-ivory);
+  background: var(--oc-bg);
+  font-family: var(--oc-font-body);
+  font-size: 16px;
+  line-height: 1.5;
+  font-weight: 400;
+  font-optical-sizing: auto;
+}
+.oc-root *,
+.oc-root *::before,
+.oc-root *::after {
+  box-sizing: border-box;
+}
+.oc-root button,
+.oc-root input,
+.oc-root select {
+  font: inherit;
+  color: inherit;
+}
+.oc-root button {
+  cursor: pointer;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+.oc-root a {
+  color: inherit;
+  text-decoration: none;
+}
+.oc-root :focus-visible {
+  outline: 2px solid var(--oc-cyan);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.oc-frame {
+  container-type: inline-size;
+  container-name: frame;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* Type scale */
+.oc-display {
+  font-family: var(--oc-font-display);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.04;
+  font-variation-settings: 'opsz' 96;
+}
+.oc-h1 { font-size: 34px; }
+.oc-h2 { font-size: 24px; line-height: 1.15; }
+.oc-h3 { font-size: 18px; line-height: 1.25; font-weight: 600; letter-spacing: -0.015em; }
+.oc-data {
+  font-family: var(--oc-font-data);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+.oc-eyebrow {
+  font-family: var(--oc-font-data);
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--oc-mute);
+}
+.oc-muted { color: var(--oc-mute); }
+.oc-small { font-size: 14px; line-height: 20px; }
+@container frame (min-width: 900px) {
+  .oc-h1 { font-size: 52px; }
+  .oc-h2 { font-size: 32px; }
+}
+
+/* Backdrop: faint chart grid plus a cyan glow, like a monitoring board */
+.oc-board-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(60rem 28rem at 8% -6%, rgba(41, 211, 238, 0.1), transparent 70%),
+    linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px) 0 0 / 100% 48px,
+    linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px) 0 0 / 48px 100%,
+    var(--oc-bg);
+}
+
+/* Shell */
+.oc-scroll { height: 100%; overflow-y: auto; overflow-x: hidden; }
+.oc-shell { position: relative; min-height: 100%; display: flex; flex-direction: column; }
+.oc-main { width: 100%; max-width: 1200px; margin: 0 auto; padding: 20px 16px 120px; flex: 1; }
+.oc-top { display: none; }
+.oc-mtop { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; position: sticky; top: 0; z-index: 20; background: rgba(6, 18, 25, 0.92); border-bottom: 1px solid var(--oc-line); }
+.oc-bottom {
+  position: sticky; bottom: 0; z-index: 20; margin-top: auto;
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  background: rgba(6, 18, 25, 0.96); border-top: 1px solid var(--oc-line);
+  padding-bottom: 8px;
+}
+.oc-bottom button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0 4px; min-height: 56px; font-size: 12px; font-weight: 500; color: var(--oc-mute); }
+.oc-bottom button[aria-current='page'] { color: var(--oc-cyan); }
+.oc-logo { display: inline-flex; align-items: center; gap: 10px; font-family: var(--oc-font-display); font-weight: 700; font-size: 22px; letter-spacing: -0.03em; }
+@container frame (min-width: 900px) {
+  .oc-main { padding: 36px 32px 72px; }
+  .oc-mtop, .oc-bottom { display: none; }
+  .oc-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 24px;
+    position: sticky; top: 0; z-index: 20; height: 68px; padding: 0 32px;
+    background: rgba(6, 18, 25, 0.88); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--oc-line);
+  }
+  .oc-nav { display: flex; gap: 4px; }
+  .oc-nav button { position: relative; min-height: 44px; padding: 0 16px; font-weight: 500; color: var(--oc-mute); border-radius: var(--oc-r-ctl); transition: color 0.15s, background 0.15s; }
+  .oc-nav button:hover { color: var(--oc-ivory); background: var(--oc-bg-2); }
+  .oc-nav button[aria-current='page'] { color: var(--oc-ivory); }
+  .oc-nav button[aria-current='page']::after { content: ''; position: absolute; left: 16px; right: 16px; bottom: 4px; height: 2px; background: var(--oc-cyan); border-radius: 2px; }
+}
+
+/* Buttons */
+.oc-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 48px; padding: 0 20px; border-radius: var(--oc-r-ctl) var(--oc-r-ctl) var(--oc-r-ctl) 3px;
+  font-weight: 600; font-size: 15px; line-height: 1; white-space: nowrap;
+  transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.12s, opacity 0.15s;
+}
+.oc-btn:active:not(:disabled) { transform: translateY(1px); }
+.oc-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+.oc-btn--primary { background: var(--oc-cyan); color: var(--oc-cyan-ink); }
+.oc-btn--primary:hover:not(:disabled) { background: var(--oc-cyan-hi); }
+.oc-btn--ghost { border: 1px solid var(--oc-line-2); color: var(--oc-ivory); background: transparent; }
+.oc-btn--ghost:hover:not(:disabled) { border-color: var(--oc-cyan); color: var(--oc-cyan); }
+.oc-btn--yes { background: var(--oc-yes); color: var(--oc-yes-ink); }
+.oc-btn--no { background: var(--oc-no); color: var(--oc-no-ink); }
+.oc-btn--sm { min-height: 40px; padding: 0 14px; font-size: 14px; }
+.oc-btn--block { width: 100%; }
+.oc-btn--lg { min-height: 56px; font-size: 16px; }
+.oc-icon-btn { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: var(--oc-r-ctl); color: var(--oc-ivory-2); border: 1px solid var(--oc-line); }
+.oc-icon-btn:hover { border-color: var(--oc-line-2); color: var(--oc-ivory); }
+
+/* Forms */
+.oc-field { display: block; }
+.oc-field > span { display: block; margin-bottom: 8px; }
+.oc-input {
+  width: 100%; min-height: 52px; padding: 0 16px; border-radius: var(--oc-r-ctl);
+  background: var(--oc-bg); border: 1px solid var(--oc-line-2); color: var(--oc-ivory);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.oc-input::placeholder { color: var(--oc-faint); }
+.oc-input:focus { outline: none; border-color: var(--oc-cyan); box-shadow: 0 0 0 3px var(--oc-cyan-soft); }
+.oc-input[aria-invalid='true'] { border-color: var(--oc-no); }
+.oc-amount { display: flex; align-items: baseline; gap: 10px; padding: 14px 16px 12px; border-radius: var(--oc-r-ctl); background: var(--oc-bg); border: 1px solid var(--oc-line-2); }
+.oc-amount:focus-within { border-color: var(--oc-cyan); box-shadow: 0 0 0 3px var(--oc-cyan-soft); }
+.oc-amount input { flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; font-family: var(--oc-font-data); font-size: 34px; font-weight: 500; letter-spacing: -0.03em; }
+.oc-amount input::placeholder { color: var(--oc-faint); }
+.oc-amount b { font-family: var(--oc-font-data); color: var(--oc-mute); font-weight: 500; }
+.oc-quick { display: flex; flex-wrap: wrap; gap: 8px; }
+.oc-quick button { min-height: 36px; padding: 0 12px; border-radius: var(--oc-r-chip); border: 1px solid var(--oc-line-2); font-family: var(--oc-font-data); font-size: 13px; color: var(--oc-ivory-2); }
+.oc-quick button:hover { border-color: var(--oc-cyan); color: var(--oc-cyan); }
+.oc-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
