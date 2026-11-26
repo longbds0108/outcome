@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { X } from 'lucide-react'
 
@@ -34,7 +35,8 @@ export default function Sheet({ open, onClose, title, spectral = true, children 
     }
   }, [open, onClose])
 
-  return (
+  // Portal to <body>: ancestors with backdrop-filter or transforms (the floating header) would otherwise become the containing block of `fixed` and push the dialog off-center.
+  return createPortal(
     <AnimatePresence>
       {open && (
         <motion.div
@@ -77,6 +79,7 @@ export default function Sheet({ open, onClose, title, spectral = true, children 
           </motion.section>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   )
 }
