@@ -3,6 +3,7 @@ import { usePublicClient } from 'wagmi'
 import { erc20Abi, type Address } from 'viem'
 import { CHAIN_ID, USDC_ADDRESS } from '@/config/network'
 
+
 /** USDC balance in the 6-decimal ERC-20 view. On Arc this is the same pool that pays gas. */
 export function useUsdcBalance(owner: Address | undefined) {
   const client = usePublicClient({ chainId: CHAIN_ID })

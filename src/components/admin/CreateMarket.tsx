@@ -19,6 +19,9 @@ const CPI_TEMPLATE = {
   source: 'https://www.bls.gov/news.release/cpi.nr0.htm',
 }
 
+/** The viewer's time zone, e.g. "GMT+7". Datetime inputs are in local time. */
+const zone = new Intl.DateTimeFormat('en-US', { timeZoneName: 'short' }).formatToParts(new Date()).find((p) => p.type === 'timeZoneName')?.value ?? 'local time'
+
 const toUnix = (local: string) => (local ? Math.floor(new Date(local).getTime() / 1000) : NaN)
 
 export default function CreateMarket() {
@@ -80,22 +83,22 @@ export default function CreateMarket() {
   return (
     <section className="oc-surface oc-pad oc-stack">
       <div className="oc-between">
-        <h2 className="oc-display oc-h3" style={{ margin: 0 }}>Create a market</h2>
+        <h2 className="oc-h3">Create a market</h2>
         <button className="oc-btn oc-btn--ghost oc-btn--sm" onClick={() => { setQuestion(CPI_TEMPLATE.question); setRules(CPI_TEMPLATE.rules); setSource(CPI_TEMPLATE.source) }}>Use US CPI template</button>
       </div>
       <Field label="YES / NO question"><input className="oc-input" value={question} onChange={(e) => setQuestion(e.target.value)} /></Field>
       <Field label="Rules, reference period, cancellation"><textarea className="oc-input oc-textarea" value={rules} onChange={(e) => setRules(e.target.value)} /></Field>
       <Field label="Resolution source (URL)"><input className="oc-input" value={source} onChange={(e) => setSource(e.target.value)} placeholder="https://" /></Field>
       <div className="oc-grid-2">
-        <Field label="Orders close"><input type="datetime-local" className="oc-input" value={close} onChange={(e) => setClose(e.target.value)} /></Field>
-        <Field label="Result deadline"><input type="datetime-local" className="oc-input" value={deadline} onChange={(e) => setDeadline(e.target.value)} /></Field>
+        <Field label={`Orders close (${zone})`}><input type="datetime-local" className="oc-input" value={close} onChange={(e) => setClose(e.target.value)} /></Field>
+        <Field label={`Result deadline (${zone})`}><input type="datetime-local" className="oc-input" value={deadline} onChange={(e) => setDeadline(e.target.value)} /></Field>
         <Field label="Review window (minutes)"><input className="oc-input oc-data" inputMode="numeric" value={windowMin} onChange={(e) => setWindowMin(e.target.value.replace(/[^0-9.]/g, ''))} /></Field>
         <Field label="Minimum order (USDC)"><input className="oc-input oc-data" inputMode="decimal" value={minStake} onChange={(e) => setMinStake(e.target.value.replace(/[^0-9.]/g, ''))} /></Field>
       </div>
       <Field label="Admin (can cancel)"><input className="oc-input oc-data" value={admin} placeholder={wallet.address ?? '0x…'} onChange={(e) => setAdmin(e.target.value.trim())} /></Field>
       <Field label="Resolver (proposes the result)"><input className="oc-input oc-data" value={resolver} placeholder="0x…" onChange={(e) => setResolver(e.target.value.trim())} /></Field>
       <Field label="Independent finalizer (confirms the result)"><input className="oc-input oc-data" value={finalizer} placeholder="0x…" onChange={(e) => setFinalizer(e.target.value.trim())} /></Field>
-      <p className="oc-note" style={{ margin: 0 }}>Rules, times and roles are locked at creation and cannot be edited. Platform fee is 0.</p>
+      <p className="oc-note">The resolver proposes YES or NO with a source after orders close. The finalizer confirms it after the review window, before the result deadline. If nothing is confirmed by then, every stake is refundable. Rules, times and roles are locked at creation. No platform fee.</p>
       {error && (question || rules || close) && <div className="oc-alert oc-alert--err"><Icon name="warn" size={18} /><span>{error}</span></div>}
       <button className="oc-btn oc-btn--primary oc-btn--lg oc-btn--block" disabled={Boolean(error) || busy || !FACTORY_ADDRESS} onClick={() => void submit()}>
         {busy && <Icon name="spinner" size={18} className="oc-spin" />} Create market
@@ -106,5 +109,5 @@ export default function CreateMarket() {
 }
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
-  return <label className="oc-field"><span className="oc-eyebrow">{label}</span>{children}</label>
+  return <label className="oc-field"><span className="oc-label">{label}</span>{children}</label>
 }

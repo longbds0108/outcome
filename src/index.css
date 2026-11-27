@@ -1,45 +1,5 @@
-/* Harbor Night, ported from the prototype (see docs/design/outcome-design-spec.md). */
+/* Outcome design system: tokens first, then base, components and page layouts. */
 @import './styles/tokens.css';
 @import './styles/base.css';
 @import './styles/components.css';
 @import './styles/pages.css';
-
-/* App additions: pieces the prototype did not need (real loading, links, forms, footer). */
-body { background: var(--oc-bg); color: var(--oc-ivory); font-family: var(--oc-font-body); }
-::selection { background: var(--oc-cyan-soft); color: var(--oc-ivory); }
-
-.oc-skip { position: absolute; left: 12px; top: -60px; z-index: 80; padding: 10px 14px; border-radius: var(--oc-r-ctl); background: var(--oc-cyan); color: var(--oc-cyan-ink); font-weight: 600; }
-.oc-skip:focus { top: 12px; }
-
-.oc-link { color: var(--oc-cyan); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; overflow-wrap: anywhere; }
-.oc-link:hover { color: var(--oc-cyan-hi); }
-.oc-link--quiet { color: var(--oc-ivory-2); }
-.oc-ivory { color: var(--oc-ivory); }
-
-.oc-skel { border-radius: var(--oc-r-card); background: linear-gradient(90deg, var(--oc-bg-2) 0%, var(--oc-bg-3) 50%, var(--oc-bg-2) 100%) 0 0 / 200% 100%; animation: oc-shimmer 1.4s linear infinite; }
-@keyframes oc-shimmer { to { background-position: -200% 0; } }
-
-.oc-textarea { min-height: 140px; padding: 12px 16px; line-height: 1.5; resize: vertical; }
-.oc-grid-2 { display: grid; gap: 16px; }
-@media (min-width: 640px) { .oc-grid-2 { grid-template-columns: 1fr 1fr; } }
-
-.oc-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--oc-line); font-size: 13px; color: var(--oc-mute); }
-.oc-footer .oc-net { color: var(--oc-ivory-2); }
-
-.oc-stat-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.oc-stat { display: grid; gap: 6px; padding: 18px; background: var(--oc-bg-2); border: 1px solid var(--oc-line); border-radius: var(--oc-r-card); }
-.oc-stat b { font-family: var(--oc-font-data); font-weight: 500; font-size: 28px; letter-spacing: -0.03em; line-height: 1.1; }
-
-.oc-stakes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.oc-stakes > div { display: grid; gap: 2px; padding: 10px 12px; border-radius: 10px; }
-.oc-stakes .y { background: var(--oc-yes-soft); color: var(--oc-yes); }
-.oc-stakes .n { background: var(--oc-no-soft); color: var(--oc-no); }
-.oc-stakes b { font-family: var(--oc-font-data); font-weight: 500; font-size: 18px; }
-
-/* Card titles are links in the app; keep them looking like the prototype buttons. */
-.oc-card__q a { color: inherit; }
-.oc-card__q a::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
-.oc-card__quick { z-index: 1; }
-
-/* Sonner toasts in Harbor Night */
-.oc-toast-host [data-sonner-toast] { border-radius: 12px 12px 12px 3px !important; font-family: var(--oc-font-body) !important; }

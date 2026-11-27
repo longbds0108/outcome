@@ -68,3 +68,20 @@ export function resultOf(m: Pick<Market, 'status' | 'winningSide' | 'isRefund'>)
   if (m.isRefund) return 'void'
   return m.winningSide === Side.Yes ? 'yes' : 'no'
 }
+
+export const CATEGORIES = ['Crypto', 'Economy', 'Tech', 'Climate', 'Sports', 'Politics', 'Other'] as const
+export type Category = (typeof CATEGORIES)[number]
+
+const CATEGORY_RULES: [Category, RegExp][] = [
+  ['Crypto', /\b(btc|bitcoin|eth|ether|crypto|usdc|stablecoin|token|solana|sol)\b/i],
+  ['Economy', /\b(cpi|fed|rate|rates|inflation|gdp|jobs|payrolls|unemployment|gold|oil|s&p|nasdaq|recession)\b/i],
+  ['Climate', /\b(temperature|climate|hurricane|weather|emissions|record heat)\b/i],
+  ['Sports', /\b(cup|league|final|match|nba|nfl|championship|olympic|chess|tournament)\b/i],
+  ['Politics', /\b(election|president|senate|congress|vote|parliament|minister)\b/i],
+  ['Tech', /\b(arc|ai|launch|mainnet|testnet|apple|google|openai|spacex|starship|chip|software)\b/i],
+]
+
+/** Contracts store no category, so live markets are grouped by keywords in the question. */
+export function categoryOf(m: Pick<Market, 'question'>): Category {
+  return CATEGORY_RULES.find(([, re]) => re.test(m.question))?.[0] ?? 'Other'
+}

@@ -64,6 +64,13 @@ export function ActiveWalletProvider({ children }: { children: ReactNode }) {
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
 
+/** True when an EVM wallet is connected on a chain other than Arc. */
+export function useWrongChain(): boolean {
+  const wallet = useActiveWallet()
+  const { chainId } = useAccount()
+  return wallet.kind === 'evm' && chainId !== CHAIN_ID
+}
+
 export function useActiveWallet(): ActiveWallet {
   const ctx = useContext(Ctx)
   if (!ctx) throw new Error('useActiveWallet must be used inside ActiveWalletProvider')

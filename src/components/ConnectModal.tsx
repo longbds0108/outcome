@@ -61,12 +61,12 @@ function ConnectModal({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <Overlay kind="modal" title={step === 'choose' ? 'Connect' : 'Continue with Google'} onClose={onClose}>
+    <Overlay kind="modal" title={step === 'choose' ? 'Get started' : 'Continue with Google'} onClose={onClose}>
       <div className="oc-stack">
         {saved && step === 'choose' && (
           <div className="oc-alert oc-alert--info">
             <Icon name="info" size={18} />
-            <span>Your order is saved: <b>{saved.side}</b> · {formatUsdc(saved.amount, 2, true)} USDC. It continues to review after you connect.</span>
+            <span>Your pick is saved: <b>{saved.side}</b> · <span className="oc-num">{formatUsdc(saved.amount, 2, true)}</span> USDC. You continue to Review position after you connect.</span>
           </div>
         )}
         {step !== 'choose' && <button className="oc-crumb" onClick={() => setStep('choose')}><Icon name="back" size={16} /> Back</button>}
@@ -81,19 +81,21 @@ function ConnectModal({ onClose }: { onClose: () => void }) {
               }}
             >
               <span className="oc-option__ic"><Icon name="evm" size={22} /></span>
-              <span><b>Connect EVM wallet</b><small>MetaMask, Coinbase Wallet or any browser wallet</small></span>
+              <span><b>Connect wallet</b><small>MetaMask, Coinbase Wallet or another EVM wallet</small></span>
+              <Icon name="next" size={18} />
             </button>
             <button className="oc-option" onClick={() => setStep('google')}>
               <span className="oc-option__ic" style={{ background: '#fff' }}><GoogleMark /></span>
-              <span><b>Continue with Google</b><small>An in-app wallet protected by a passkey. No extension needed.</small></span>
+              <span><b>Continue with Google</b><small>Get an in-app wallet secured by a passkey. No extension needed.</small></span>
+              <Icon name="next" size={18} />
             </button>
-            <p className="oc-note" style={{ margin: 0 }}>You can browse markets and read the rules without connecting. Outcome never holds your keys.</p>
+            <p className="oc-note">You can browse markets and read the rules without connecting. Outcome never holds your keys.</p>
           </>
         )}
 
         {step === 'google' && (
           <>
-            <div className="oc-steps" style={{ marginBottom: 0 }}><i className="on" /><i className={e.session ? 'on' : ''} /></div>
+            <div className="oc-steps"><i className="on" /><i className={e.session ? 'on' : ''} /></div>
             {blocked ? (
               <div className="oc-alert oc-alert--warn"><Icon name="warn" size={18} /><span>{blocked}</span></div>
             ) : !e.session ? (
@@ -107,14 +109,14 @@ function ConnectModal({ onClose }: { onClose: () => void }) {
             ) : e.busy ? (
               <div className="oc-tx" role="status">
                 <span className="oc-tx__ic oc-tx__ic--wait"><Icon name="spinner" size={30} className="oc-spin" /></span>
-                <h3 className="oc-display oc-h3" style={{ margin: 0 }}>{e.linkedAddress ? 'Opening your wallet' : 'Creating your wallet'}</h3>
+                <h3 className="oc-h3">{e.linkedAddress ? 'Opening your wallet' : 'Creating your wallet'}</h3>
                 <p className="oc-small oc-muted" style={{ margin: 0 }}>Follow the prompt from your device.</p>
               </div>
             ) : (
               <>
                 <div className="oc-tx">
                   <span className="oc-tx__ic oc-tx__ic--wait"><Icon name="passkey" size={30} /></span>
-                  <h3 className="oc-display oc-h3" style={{ margin: 0 }}>{e.linkedAddress ? 'Open your wallet' : 'Set up your passkey'}</h3>
+                  <h3 className="oc-h3">{e.linkedAddress ? 'Open your wallet' : 'Set up your passkey'}</h3>
                   <p className="oc-small oc-muted" style={{ margin: 0 }}>
                     Step 2 of 2. {e.linkedAddress
                       ? 'Approve with the passkey you created for this account.'

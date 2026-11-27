@@ -68,3 +68,23 @@ export function formatDuration(seconds: number): string {
   }
   return parts.slice(0, 2).join(' ') || '0s'
 }
+
+/** Close time with month name and the viewer's time zone, e.g. "Dec 31, 2026, 23:59 GMT+7". */
+export function formatCloseTime(seconds: number, withZone = true): string {
+  if (!Number.isFinite(seconds) || seconds <= 0) return '–'
+  return new Date(seconds * 1000).toLocaleString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+    ...(withZone ? { timeZoneName: 'short' } : {}),
+  })
+}
+
+/** Short date only, e.g. "Dec 31". */
+export function formatShortDate(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds <= 0) return '–'
+  return new Date(seconds * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+}

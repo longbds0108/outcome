@@ -5,8 +5,7 @@ import { WagmiProvider } from 'wagmi'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { RainbowKitProvider, darkTheme } from '@rainbow-me/rainbowkit'
 import { Toaster } from 'sonner'
-import '@fontsource-variable/bricolage-grotesque'
-import '@fontsource-variable/instrument-sans'
+import '@fontsource-variable/geist'
 import '@fontsource-variable/geist-mono'
 import '@rainbow-me/rainbowkit/styles.css'
 import './index.css'
@@ -26,15 +25,15 @@ const queryClient = new QueryClient({
 })
 
 const rainbowTheme = darkTheme({
-  accentColor: '#29d3ee',
-  accentColorForeground: '#031a22',
+  accentColor: '#a89aff',
+  accentColorForeground: '#130e33',
   borderRadius: 'medium',
   fontStack: 'system',
   overlayBlur: 'small',
 })
-rainbowTheme.colors.modalBackground = '#0a1b25'
-rainbowTheme.colors.modalBorder = '#264a5e'
-rainbowTheme.fonts.body = "'Instrument Sans Variable', ui-sans-serif, system-ui, sans-serif"
+rainbowTheme.colors.modalBackground = '#121a2c'
+rainbowTheme.colors.modalBorder = '#2a3650'
+rainbowTheme.fonts.body = "'Geist Variable', ui-sans-serif, system-ui, sans-serif"
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
@@ -54,7 +53,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
                 position="bottom-right"
                 theme="dark"
                 className="oc-toast-host"
-                toastOptions={{ style: { background: '#153245', border: '1px solid #264a5e', color: '#f2eee3' } }}
+                toastOptions={{ style: { background: '#1c2740', border: '1px solid #3b4a6b', color: '#f4f7ff' } }}
               />
             </ActiveWalletProvider>
           </EmbeddedWalletProvider>

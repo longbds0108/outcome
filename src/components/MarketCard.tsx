@@ -1,68 +1,146 @@
-import { Link } from 'react-router-dom'
+import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { Icon } from '@/components/icons'
-import { Countdown, PoolMeter, StatusPill } from '@/components/ui'
-import { phaseOf, poolOf, resultOf, Side, Status, type Market } from '@/contracts/types'
-import { formatDateTime, formatUsdc } from '@/lib/format'
+import { CategoryTag, Countdown, PoolSplit, StatusPill, TopicArt } from '@/components/ui'
+import { categoryOf, phaseOf, poolOf, resultOf, Side, Status, type Market } from '@/contracts/types'
+import { formatCloseTime, formatShortDate, formatUsdc } from '@/lib/format'
 import { useNow } from '@/hooks/useNow'
+import { useOrderDraft, type DraftSide } from '@/order/draft'
 
-const ic = { verticalAlign: '-3px', marginRight: 6 } as const
+/** Opens the market with a side already chosen. The side can still be changed before review. */
+export function usePickSide(m: Market) {
+  const navigate = useNavigate()
+  const { draftFor, update } = useOrderDraft()
+  return (side: DraftSide) => {
+    const d = draftFor(m.address)
+    update(m.address, { side, step: 'edit', amount: d.amount })
+    navigate(`/markets/${m.address}`, { state: { pick: true } })
+  }
+}
 
-/** Result strip for markets that no longer take orders. */
-export function StatusRow({ m }: { m: Market }) {
+/** Where the Yes/No buttons sit on an open card, closed markets explain why they are read-only. */
+export function CardAction({ m }: { m: Market }) {
   const now = useNow()
   const phase = phaseOf(m, now)
+  const pick = usePickSide(m)
+  if (phase === 'open') {
+    return (
+      <div className="oc-card__actions">
+        <button className="oc-btn oc-btn--yes" onClick={() => pick(Side.Yes)} aria-label={`Yes: ${m.question}`}>
+          <Icon name="check" size={18} strokeWidth={2.2} />Yes
+        </button>
+        <button className="oc-btn oc-btn--no" onClick={() => pick(Side.No)} aria-label={`No: ${m.question}`}>
+          <Icon name="close" size={18} strokeWidth={2.2} />No
+        </button>
+      </div>
+    )
+  }
   if (phase === 'wait') {
     const proposed = m.status === Status.Proposed
     return (
-      <div className="oc-result oc-result--wait">
-        <span><Icon name="clock" size={16} style={ic} />{proposed ? `${m.proposedOutcome === Side.Yes ? 'YES' : 'NO'} proposed` : 'Orders closed'}</span>
-        <span className="oc-data" style={{ fontSize: 13 }}>
-          {proposed ? `Final after ${formatDateTime(m.proposedAt + m.challengeWindow)}` : `Result due by ${formatDateTime(m.resolveDeadline)}`}
+      <div className="oc-card__state oc-card__state--wait">
+        <Icon name="clock" size={18} />
+        <span>
+          {proposed ? `${m.proposedOutcome === Side.Yes ? 'YES' : 'NO'} proposed, in review` : 'Orders closed'}
+          <small>{proposed ? `Final after ${formatCloseTime(m.proposedAt + m.challengeWindow, false)}` : `Result due by ${formatCloseTime(m.resolveDeadline, false)}`}</small>
         </span>
       </div>
     )
   }
-  if (phase === 'resolved') {
-    const r = resultOf(m)
-    const text = r === 'yes' || r === 'no'
-      ? `Resolved ${r.toUpperCase()}`
-      : m.status === Status.Expired
-        ? 'Not resolved in time, stakes refundable'
-        : m.status === Status.Cancelled
-          ? 'Cancelled, stakes refundable'
-          : 'No winning stakes, everyone refunded'
+  const r = resultOf(m)
+  if (r === 'yes' || r === 'no') {
     return (
-      <div className={`oc-result oc-result--${r ?? 'void'}`}>
-        <span><Icon name={r === 'yes' ? 'yes' : r === 'no' ? 'no' : 'info'} size={16} style={ic} />{text}</span>
+      <div className={`oc-card__state oc-card__state--${r}`}>
+        <Icon name={r === 'yes' ? 'yes' : 'no'} size={18} />
+        <span>Final result: <b>{r.toUpperCase()}</b><small>Winners can claim from My positions</small></span>
       </div>
     )
   }
-  return null
+  return (
+    <div className="oc-card__state oc-card__state--void">
+      <Icon name="info" size={18} />
+      <span>{m.status === Status.Cancelled ? 'Cancelled' : m.status === Status.Expired ? 'Not resolved in time' : 'No winning stakes'}<small>Every stake is refundable</small></span>
+    </div>
+  )
 }
 
-/** The Outcome market card ("question flag"): status, question, pool meter, pool size, close time. */
-export default function MarketCard({ m, lead = false, active = false, onQuick }: { m: Market; lead?: boolean; active?: boolean; onQuick?: () => void }) {
+/** Standard market card: static border, question first, then time, pool and the action area. */
+export default function MarketCard({ m }: { m: Market }) {
   const now = useNow()
-  const pool = poolOf(m)
   const open = phaseOf(m, now) === 'open'
   return (
-    <article className={`oc-card ${lead ? 'oc-card--lead' : ''}`} data-active={active}>
+    <article className="oc-card">
       <div className="oc-card__head">
-        <span className="oc-tag"><Icon name="pool" size={16} />Arc · USDC</span>
+        <CategoryTag m={m} />
         <StatusPill m={m} />
       </div>
       <h3 className="oc-card__q"><Link to={`/markets/${m.address}`}>{m.question}</Link></h3>
-      <StatusRow m={m} />
-      {pool > 0n ? <PoolMeter yes={m.totalYes} no={m.totalNo} large={lead} /> : <div className="oc-result oc-result--void">No USDC in the pool yet.{open && ' Your order sets the first split.'}</div>}
-      <div className="oc-card__foot">
-        <span><Icon name="pool" size={15} style={ic} />Pool <span className="oc-data">{formatUsdc(pool, 2)} USDC</span></span>
-        {open ? <span><Icon name="clock" size={15} style={ic} />Closes in <Countdown ts={m.closeTime} /></span> : <span>Closed {formatDateTime(m.closeTime)}</span>}
+      <div className="oc-card__meta">
+        <span><Icon name="clock" size={15} />{open ? <>Closes in <b><Countdown ts={m.closeTime} /></b></> : <>Closed <b>{formatShortDate(m.closeTime)}</b></>}</span>
+        <span><Icon name="pool" size={15} />Pool <b>{formatUsdc(poolOf(m), 0)} USDC</b></span>
       </div>
-      {onQuick && (
-        <button className="oc-btn oc-btn--ghost oc-btn--sm oc-card__quick" onClick={onQuick} aria-label={`Quick view: ${m.question}`}>
-          <Icon name="bolt" size={16} /> Quick view
-        </button>
-      )}
+      <PoolSplit yes={m.totalYes} no={m.totalNo} head={false} />
+      <CardAction m={m} />
+    </article>
+  )
+}
+
+/** Should the running light play? Needs masks, registered custom properties and motion allowed. */
+function canRunLight(): boolean {
+  if (typeof window === 'undefined' || !window.CSS?.supports) return false
+  const mask = CSS.supports('mask-composite', 'exclude') || CSS.supports('-webkit-mask-composite', 'xor')
+  const prop = 'registerProperty' in CSS
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  return mask && prop && !calm
+}
+
+/**
+ * Featured market on Home. A short violet light runs once around the border when the card comes into view,
+ * and once more on hover with a fine pointer. Falls back to the static border.
+ */
+export function FeaturedMarket({ m }: { m: Market }) {
+  const now = useNow()
+  const ref = useRef<HTMLElement>(null)
+  const [run, setRun] = useState<'a' | 'b' | undefined>()
+  const supported = useRef(false)
+
+  useEffect(() => {
+    supported.current = canRunLight()
+    const el = ref.current
+    if (!supported.current || !el || !('IntersectionObserver' in window)) return
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setRun('a')
+          io.disconnect()
+        }
+      },
+      { threshold: 0.4 },
+    )
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+
+  const onEnter = (e: PointerEvent) => {
+    if (!supported.current || e.pointerType !== 'mouse') return
+    setRun((r) => (r === 'a' ? 'b' : 'a'))
+  }
+
+  const open = phaseOf(m, now) === 'open'
+  return (
+    <article ref={ref} className="oc-featured" data-run={run} onPointerEnter={onEnter}>
+      <div className="oc-featured__art"><TopicArt category={categoryOf(m)} /></div>
+      <div className="oc-card__head">
+        <CategoryTag m={m} />
+        <StatusPill m={m} />
+      </div>
+      <h2 className="oc-featured__q"><Link to={`/markets/${m.address}`}>{m.question}</Link></h2>
+      <div className="oc-card__meta">
+        <span><Icon name="clock" size={15} />{open ? <>Closes in <b><Countdown ts={m.closeTime} /></b></> : <>Closed <b>{formatShortDate(m.closeTime)}</b></>}</span>
+        <span><Icon name="pool" size={15} />Pool <b>{formatUsdc(poolOf(m), 0)} USDC</b></span>
+      </div>
+      <PoolSplit yes={m.totalYes} no={m.totalNo} large amounts />
+      <CardAction m={m} />
     </article>
   )
 }

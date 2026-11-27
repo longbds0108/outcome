@@ -38,6 +38,14 @@ const P: Record<string, ReactNode> = {
   culture: <><path d="m12 4 2.1 5 5.4.5-4.1 3.6 1.3 5.3L12 15.7 7.3 18.4l1.3-5.3-4.1-3.6 5.4-.5z" /></>,
   receipt: <><path d="M6 4.5h12v15l-3-1.8-3 1.8-3-1.8-3 1.8z" /><path d="M9 9h6M9 12.5h4" /></>,
   swap: <><path d="M5 8h13l-3-3M19 16H6l3 3" /></>,
+  chevron: <><path d="m7 10 5 5 5-5" /></>,
+  logout: <><path d="M14 5H6.5A1.5 1.5 0 0 0 5 6.5v11A1.5 1.5 0 0 0 6.5 19H14" /><path d="M10 12h10M17 9l3 3-3 3" /></>,
+  sliders: <><path d="M5 7h8M17 7h2M5 17h2M11 17h8" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" /></>,
+  climate: <><circle cx="12" cy="12" r="3.5" /><path d="M12 3.5V5.5M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6 18 18M6 18l1.4-1.4M16.6 7.4 18 6" /></>,
+  other: <><circle cx="6.5" cy="12" r="1.5" /><circle cx="12" cy="12" r="1.5" /><circle cx="17.5" cy="12" r="1.5" /></>,
+  portfolio: <><rect x="4" y="7.5" width="16" height="11.5" rx="2" /><path d="M9 7.5V6a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 6v1.5M4 12.5h16" /></>,
+  plus: <><path d="M12 5v14M5 12h14" /></>,
+  about: <><circle cx="12" cy="12" r="8" /><path d="M12 11.5V16M12 8.2v.01" /></>,
 }
 
 export type IconName = keyof typeof P
@@ -52,14 +60,14 @@ export function Icon({ name, size = 20, ...rest }: { name: IconName; size?: numb
 
 export const ICON_NAMES = Object.keys(P) as IconName[]
 
-/** Brand mark: a ring split into a mint arc and a coral arc around a cyan core. */
+/** Brand mark: a ring split into a mint arc and a coral arc around a violet core. */
 export function Logo({ size = 28 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden>
-      <path d="M16 3.5a12.5 12.5 0 0 1 11.6 7.9" fill="none" stroke="#4fe3a8" strokeWidth="4.5" strokeLinecap="round" />
-      <path d="M28.4 17.5A12.5 12.5 0 0 1 16 28.5" fill="none" stroke="#ff6f61" strokeWidth="4.5" strokeLinecap="round" />
-      <path d="M13 28.2A12.5 12.5 0 0 1 3.5 16 12.5 12.5 0 0 1 12 4" fill="none" stroke="#f2eee3" strokeWidth="4.5" strokeLinecap="round" opacity="0.92" />
-      <circle cx="16" cy="16" r="3.4" fill="#29d3ee" />
+      <path d="M16 3.5a12.5 12.5 0 0 1 11.6 7.9" fill="none" stroke="#54d9a4" strokeWidth="4.5" strokeLinecap="round" />
+      <path d="M28.4 17.5A12.5 12.5 0 0 1 16 28.5" fill="none" stroke="#ff879c" strokeWidth="4.5" strokeLinecap="round" />
+      <path d="M13 28.2A12.5 12.5 0 0 1 3.5 16 12.5 12.5 0 0 1 12 4" fill="none" stroke="#f4f7ff" strokeWidth="4.5" strokeLinecap="round" opacity="0.9" />
+      <circle cx="16" cy="16" r="3.4" fill="#a89aff" />
     </svg>
   )
 }

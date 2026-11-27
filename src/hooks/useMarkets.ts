@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { usePublicClient } from 'wagmi'
-import type { Address } from 'viem'
+import { zeroAddress, type Address } from 'viem'
 import { factoryAbi, marketAbi } from '@/contracts/abi'
 import type { Market, Position } from '@/contracts/types'
 import { CHAIN_ID, FACTORY_ADDRESS } from '@/config/network'
@@ -115,6 +115,20 @@ export function usePositions(markets: Market[] | undefined, user: Address | unde
       )
       return Object.fromEntries(entries)
     },
+  })
+}
+
+/**
+ * Estimated payout if `side` wins after adding `amount`, from the contract's quotePayout
+ * (stake on that side, including any earlier stake, times pool over side total). Never derived from the card percentages.
+ */
+export function useQuote(market: Address, user: Address | undefined, side: number | null, amount: bigint | undefined, pool: string) {
+  const client = useClient()
+  return useQuery({
+    queryKey: ['quote', market, user, side, amount?.toString(), pool],
+    enabled: Boolean(side && amount !== undefined),
+    queryFn: () =>
+      client.readContract({ address: market, abi: marketAbi, functionName: 'quotePayout', args: [user ?? zeroAddress, side as number, amount as bigint] }),
   })
 }
 

@@ -1,4 +1,4 @@
-import { Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router-dom'
 import Layout from '@/components/Layout'
 import Home from '@/pages/Home'
 import Markets from '@/pages/Markets'
@@ -16,6 +16,7 @@ export default function App() {
         <Route path="markets/:id" element={<MarketDetail />} />
         <Route path="wallet" element={<Wallet />} />
         <Route path="positions" element={<Positions />} />
+        <Route path="portfolio" element={<Navigate to="/positions" replace />} />
         <Route path="admin" element={<Admin />} />
         <Route path="*" element={<Home />} />
       </Route>
