@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { encodeFunctionData, isAddress, type Address } from 'viem'
-import { Loader2 } from 'lucide-react'
+import { Icon } from '@/components/icons'
 import { TxStatus } from '@/components/ui'
 import { factoryAbi } from '@/contracts/abi'
 import { FACTORY_ADDRESS } from '@/config/network'
@@ -13,9 +13,9 @@ const MIN_WINDOW = 60
 const MAX_WINDOW = 30 * 86400
 
 const CPI_TEMPLATE = {
-  question: 'CPI toàn phần của Mỹ trong kỳ [tháng/năm] có tăng từ 0,3% trở lên so với tháng trước không?',
+  question: 'Will US headline CPI for [month year] rise 0.3% or more month over month?',
   rules:
-    'Kỳ báo cáo: [tháng/năm].\nChỉ số: CPI-U toàn phần (All items), điều chỉnh theo mùa, thay đổi phần trăm so với tháng trước.\nNguồn: bản công bố CPI của Cục Thống kê Lao động Mỹ (BLS).\nSố liệu dùng: giá trị trong bản công bố đầu tiên, không tính các lần hiệu chỉnh sau.\nYes nếu thay đổi từ 0,3% trở lên (đúng 0,3% là Yes). Ngược lại là No.\nHủy nếu đến hạn chốt mà nguồn không đủ để xác định kết quả theo quy tắc trên.',
+    'Reference period: [month year].\nIndex: CPI-U all items, seasonally adjusted, percent change from the previous month.\nSource: the US Bureau of Labor Statistics (BLS) CPI news release.\nFigure used: the value in the first official release. Later revisions are ignored.\nResolves YES if the change is 0.3% or higher (exactly 0.3% counts as YES). Otherwise NO.\nCancelled if the source does not publish enough to settle these rules by the result deadline.',
   source: 'https://www.bls.gov/news.release/cpi.nr0.htm',
 }
 
@@ -43,14 +43,14 @@ export default function CreateMarket() {
   const stake = parseUsdcInput(minStake)
 
   const error = useMemo(() => {
-    if (!question.trim()) return 'Nhập câu hỏi.'
-    if (!rules.trim()) return 'Nhập quy tắc và cách xác định kết quả.'
-    if (!Number.isFinite(closeTs) || closeTs <= now) return 'Giờ đóng lệnh phải ở tương lai.'
-    if (!Number.isFinite(windowSec) || windowSec < MIN_WINDOW || windowSec > MAX_WINDOW) return 'Thời gian chờ phải từ 1 phút đến 30 ngày.'
-    if (!Number.isFinite(deadlineTs) || deadlineTs <= closeTs + 2 * windowSec) return `Hạn chốt phải sau giờ đóng lệnh hơn 2 lần thời gian chờ (${formatDuration(2 * windowSec)}).`
-    if (stake === undefined) return 'Mức đặt tối thiểu phải lớn hơn 0.'
-    if (!isAddress(adminAddr) || !isAddress(resolver) || !isAddress(finalizer)) return 'Nhập đủ địa chỉ admin, resolver và người chốt.'
-    if (resolver.toLowerCase() === finalizer.toLowerCase()) return 'Resolver và người chốt phải là hai địa chỉ khác nhau.'
+    if (!question.trim()) return 'Enter the question.'
+    if (!rules.trim()) return 'Enter the rules and how the result is decided.'
+    if (!Number.isFinite(closeTs) || closeTs <= now) return 'The close time must be in the future.'
+    if (!Number.isFinite(windowSec) || windowSec < MIN_WINDOW || windowSec > MAX_WINDOW) return 'The review window must be between 1 minute and 30 days.'
+    if (!Number.isFinite(deadlineTs) || deadlineTs <= closeTs + 2 * windowSec) return `The result deadline must be more than two review windows (${formatDuration(2 * windowSec)}) after the close.`
+    if (stake === undefined) return 'The minimum order must be above 0.'
+    if (!isAddress(adminAddr) || !isAddress(resolver) || !isAddress(finalizer)) return 'Enter the admin, resolver and finalizer addresses.'
+    if (resolver.toLowerCase() === finalizer.toLowerCase()) return 'The resolver and the finalizer must be different addresses.'
     return undefined
   }, [adminAddr, closeTs, deadlineTs, finalizer, now, question, resolver, rules, stake, windowSec])
 
@@ -61,62 +61,50 @@ export default function CreateMarket() {
     const data = encodeFunctionData({
       abi: factoryAbi,
       functionName: 'createMarket',
-      args: [
-        {
-          question: question.trim(),
-          rules: rules.trim(),
-          source: source.trim(),
-          closeTime: BigInt(closeTs),
-          resolveDeadline: BigInt(deadlineTs),
-          challengeWindow: BigInt(windowSec),
-          minStake: stake,
-          admin: adminAddr as Address,
-          resolver: resolver as Address,
-          finalizer: finalizer as Address,
-        },
-      ],
+      args: [{
+        question: question.trim(),
+        rules: rules.trim(),
+        source: source.trim(),
+        closeTime: BigInt(closeTs),
+        resolveDeadline: BigInt(deadlineTs),
+        challengeWindow: BigInt(windowSec),
+        minStake: stake,
+        admin: adminAddr as Address,
+        resolver: resolver as Address,
+        finalizer: finalizer as Address,
+      }],
     })
     await run([{ to: FACTORY_ADDRESS, data }])
   }
 
   return (
-    <section className="card space-y-4 p-5">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="display text-xl font-bold">Tạo thị trường</h2>
-        <button className="btn-ghost btn-sm" onClick={() => { setQuestion(CPI_TEMPLATE.question); setRules(CPI_TEMPLATE.rules); setSource(CPI_TEMPLATE.source) }}>
-          Dùng mẫu CPI Mỹ
-        </button>
+    <section className="oc-surface oc-pad oc-stack">
+      <div className="oc-between">
+        <h2 className="oc-display oc-h3" style={{ margin: 0 }}>Create a market</h2>
+        <button className="oc-btn oc-btn--ghost oc-btn--sm" onClick={() => { setQuestion(CPI_TEMPLATE.question); setRules(CPI_TEMPLATE.rules); setSource(CPI_TEMPLATE.source) }}>Use US CPI template</button>
       </div>
-      <Field label="Câu hỏi Yes/No"><input className="field" value={question} onChange={(e) => setQuestion(e.target.value)} /></Field>
-      <Field label="Quy tắc, kỳ báo cáo, cách xử lý hủy"><textarea className="field min-h-36" value={rules} onChange={(e) => setRules(e.target.value)} /></Field>
-      <Field label="Nguồn công bố (URL)"><input className="field" value={source} onChange={(e) => setSource(e.target.value)} placeholder="https://" /></Field>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Giờ đóng lệnh"><input type="datetime-local" className="field" value={close} onChange={(e) => setClose(e.target.value)} /></Field>
-        <Field label="Hạn chốt kết quả"><input type="datetime-local" className="field" value={deadline} onChange={(e) => setDeadline(e.target.value)} /></Field>
-        <Field label="Thời gian chờ (phút)"><input className="field" inputMode="numeric" value={windowMin} onChange={(e) => setWindowMin(e.target.value.replace(/[^0-9.]/g, ''))} /></Field>
-        <Field label="Đặt tối thiểu (USDC)"><input className="field" inputMode="decimal" value={minStake} onChange={(e) => setMinStake(e.target.value.replace(/[^0-9.]/g, ''))} /></Field>
+      <Field label="YES / NO question"><input className="oc-input" value={question} onChange={(e) => setQuestion(e.target.value)} /></Field>
+      <Field label="Rules, reference period, cancellation"><textarea className="oc-input oc-textarea" value={rules} onChange={(e) => setRules(e.target.value)} /></Field>
+      <Field label="Resolution source (URL)"><input className="oc-input" value={source} onChange={(e) => setSource(e.target.value)} placeholder="https://" /></Field>
+      <div className="oc-grid-2">
+        <Field label="Orders close"><input type="datetime-local" className="oc-input" value={close} onChange={(e) => setClose(e.target.value)} /></Field>
+        <Field label="Result deadline"><input type="datetime-local" className="oc-input" value={deadline} onChange={(e) => setDeadline(e.target.value)} /></Field>
+        <Field label="Review window (minutes)"><input className="oc-input oc-data" inputMode="numeric" value={windowMin} onChange={(e) => setWindowMin(e.target.value.replace(/[^0-9.]/g, ''))} /></Field>
+        <Field label="Minimum order (USDC)"><input className="oc-input oc-data" inputMode="decimal" value={minStake} onChange={(e) => setMinStake(e.target.value.replace(/[^0-9.]/g, ''))} /></Field>
       </div>
-      <Field label="Admin (được quyền hủy)"><input className="field mono text-sm" value={admin} placeholder={wallet.address ?? '0x...'} onChange={(e) => setAdmin(e.target.value.trim())} /></Field>
-      <Field label="Resolver (đề xuất kết quả)"><input className="field mono text-sm" value={resolver} placeholder="0x..." onChange={(e) => setResolver(e.target.value.trim())} /></Field>
-      <Field label="Người chốt độc lập (xác nhận kết quả)"><input className="field mono text-sm" value={finalizer} placeholder="0x..." onChange={(e) => setFinalizer(e.target.value.trim())} /></Field>
-      <p className="text-xs" style={{ color: 'var(--subtle)' }}>
-        Điều kiện và mốc thời gian được khóa khi tạo, không sửa được sau đó. Phí nền tảng bằng 0.
-      </p>
-      {error && (question || rules || close) && <p className="text-sm" style={{ color: 'var(--danger)' }}>{error}</p>}
-      <button className="btn-primary w-full !min-h-[3.25rem]" disabled={Boolean(error) || busy || !FACTORY_ADDRESS} onClick={() => void submit()}>
-        {busy && <Loader2 className="size-4 animate-spin" />} Tạo thị trường
+      <Field label="Admin (can cancel)"><input className="oc-input oc-data" value={admin} placeholder={wallet.address ?? '0x…'} onChange={(e) => setAdmin(e.target.value.trim())} /></Field>
+      <Field label="Resolver (proposes the result)"><input className="oc-input oc-data" value={resolver} placeholder="0x…" onChange={(e) => setResolver(e.target.value.trim())} /></Field>
+      <Field label="Independent finalizer (confirms the result)"><input className="oc-input oc-data" value={finalizer} placeholder="0x…" onChange={(e) => setFinalizer(e.target.value.trim())} /></Field>
+      <p className="oc-note" style={{ margin: 0 }}>Rules, times and roles are locked at creation and cannot be edited. Platform fee is 0.</p>
+      {error && (question || rules || close) && <div className="oc-alert oc-alert--err"><Icon name="warn" size={18} /><span>{error}</span></div>}
+      <button className="oc-btn oc-btn--primary oc-btn--lg oc-btn--block" disabled={Boolean(error) || busy || !FACTORY_ADDRESS} onClick={() => void submit()}>
+        {busy && <Icon name="spinner" size={18} className="oc-spin" />} Create market
       </button>
-      <TxStatus state={state} onRecheck={() => void recheck()} />
-      {(state.phase === 'success' || state.phase === 'error') && <button className="text-xs font-semibold underline" onClick={reset}>Đóng thông báo</button>}
+      <TxStatus state={state} onRecheck={() => void recheck()} onDismiss={reset} />
     </section>
   )
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <label className="block space-y-1.5">
-      <span className="label">{label}</span>
-      {children}
-    </label>
-  )
+function Field({ label, children }: { label: string; children: ReactNode }) {
+  return <label className="oc-field"><span className="oc-eyebrow">{label}</span>{children}</label>
 }

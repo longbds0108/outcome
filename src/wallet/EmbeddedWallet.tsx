@@ -114,7 +114,7 @@ export function EmbeddedWalletProvider({ children }: { children: ReactNode }) {
   const signInWithGoogle = useCallback(() => {
     setError(undefined)
     popupRef.current = window.open('/api/auth/google/start', 'outcome-google', 'width=480,height=640')
-    if (!popupRef.current) setError('Trình duyệt chặn cửa sổ đăng nhập. Hãy cho phép popup rồi thử lại.')
+    if (!popupRef.current) setError('Your browser blocked the sign-in window. Allow pop-ups and try again.')
   }, [])
 
   const deactivate = useCallback(() => setAccount(undefined), [])
@@ -128,7 +128,7 @@ export function EmbeddedWalletProvider({ children }: { children: ReactNode }) {
 
   const toAccount = useCallback(
     async (credential: P256Credential, name: string) => {
-      if (!clients) throw new Error('Passkey chưa được cấu hình')
+      if (!clients) throw new Error('Passkeys are not configured')
       return toCircleSmartAccount({
         client: clients.publicClient,
         owner: toWebAuthnAccount({ credential }) as WebAuthnAccount,
@@ -154,7 +154,7 @@ export function EmbeddedWalletProvider({ children }: { children: ReactNode }) {
     () =>
       run(async () => {
         if (!clients || !session) return
-        if (linkedAddress) throw new Error('Tài khoản này đã có ví. Hãy dùng Mở ví.')
+        if (linkedAddress) throw new Error('This account already has a wallet. Use Open wallet.')
         const credential = await toWebAuthnCredential({
           transport: clients.passkey,
           mode: WebAuthnMode.Register,
@@ -174,7 +174,7 @@ export function EmbeddedWalletProvider({ children }: { children: ReactNode }) {
     () =>
       run(async () => {
         if (!clients || !session) return
-        if (!linkedAddress) throw new Error('Tài khoản này chưa có ví. Hãy tạo ví bằng passkey.')
+        if (!linkedAddress) throw new Error('This account has no wallet yet. Create one with a passkey.')
         const cached = localStorage.getItem(credKey(session.walletUsername))
         const credential: P256Credential = cached
           ? (JSON.parse(cached) as P256Credential)
@@ -182,7 +182,7 @@ export function EmbeddedWalletProvider({ children }: { children: ReactNode }) {
         const acc = await toAccount(credential, session.name ?? 'Outcome')
         if (acc.address.toLowerCase() !== linkedAddress.toLowerCase()) {
           localStorage.removeItem(credKey(session.walletUsername))
-          throw new Error('Passkey này không khớp ví đã liên kết với tài khoản Google. Hãy dùng đúng passkey đã đăng ký.')
+          throw new Error('This passkey does not match the wallet linked to your Google account. Use the passkey you created.')
         }
         localStorage.setItem(credKey(session.walletUsername), JSON.stringify(credential))
         setAccount(acc)
@@ -192,7 +192,7 @@ export function EmbeddedWalletProvider({ children }: { children: ReactNode }) {
 
   const send = useCallback(
     async (calls: Call[], cb?: ExecCallbacks): Promise<Hex> => {
-      if (!clients || !account) throw new Error('Ví nhúng chưa sẵn sàng')
+      if (!clients || !account) throw new Error('In-app wallet is not ready')
       cb?.onSigning?.(0, 1)
       const userOpHash = await clients.bundler.sendUserOperation({
         account,

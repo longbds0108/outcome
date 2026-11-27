@@ -7,7 +7,7 @@ import { isUserRejection, parseOnchainError } from '@/lib/errors'
 import { useActiveWallet } from '@/wallet/ActiveWallet'
 import type { Call } from '@/wallet/types'
 
-export type TxPhase = 'idle' | 'signing' | 'confirming' | 'success' | 'error' | 'unknown'
+export type TxPhase = 'idle' | 'signing' | 'confirming' | 'success' | 'error' | 'rejected' | 'unknown'
 
 export interface TxState {
   phase: TxPhase
@@ -54,7 +54,7 @@ export function useTx() {
       } catch (e) {
         if (!live()) return undefined
         if (isUserRejection(e)) {
-          setState({ phase: 'idle' })
+          setState({ phase: 'rejected' })
         } else if (submitted) {
           // A hash exists but the result is unknown: look it up before allowing a retry.
           setState({ phase: 'unknown', hash: submitted, error: parseOnchainError(e) })
@@ -77,10 +77,10 @@ export function useTx() {
         setState({ phase: 'success', hash })
         await qc.invalidateQueries()
       } else {
-        setState({ phase: 'error', hash, error: 'Giao dịch đã bị từ chối bởi hợp đồng.' })
+        setState({ phase: 'error', hash, error: 'The contract rejected this transaction.' })
       }
     } catch {
-      setState((s) => ({ ...s, phase: 'unknown', error: 'Chưa tìm thấy giao dịch trên chuỗi. Hãy đợi thêm rồi kiểm tra lại.' }))
+      setState((s) => ({ ...s, phase: 'unknown', error: 'The transaction is not on chain yet. Wait a little and check again.' }))
     }
   }, [client, qc, state.hash])
 

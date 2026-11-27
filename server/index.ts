@@ -57,7 +57,7 @@ function requireSession(handler: (req: Request, res: Response, s: SessionPayload
   return async (req: Request, res: Response, next: NextFunction) => {
     const s = await readSession(req)
     if (!s) {
-      res.status(401).json({ error: 'Chưa đăng nhập' })
+      res.status(401).json({ error: 'Not signed in' })
       return
     }
     try {
@@ -75,7 +75,7 @@ app.get('/auth/config', (_req, res) => {
 app.get('/auth/google/start', async (req, res) => {
   const base = origin(req)
   if (!googleReady || !base) {
-    res.status(503).send('Đăng nhập Google chưa được cấu hình.')
+    res.status(503).send('Google sign-in is not configured.')
     return
   }
   const state = b64url(crypto.randomBytes(24))
@@ -110,15 +110,15 @@ const post = (msg: object) =>
 app.get('/auth/google/callback', async (req, res) => {
   const fail = (text: string) => res.status(400).type('html').send(page(post({ type: 'outcome-auth', error: text }), text))
   const base = origin(req)
-  if (!googleReady || !base) return fail('Đăng nhập Google chưa được cấu hình.')
+  if (!googleReady || !base) return fail('Google sign-in is not configured.')
   try {
-    if (typeof req.query.error === 'string') return fail('Bạn đã hủy đăng nhập Google.')
+    if (typeof req.query.error === 'string') return fail('Google sign-in was cancelled.')
     const code = typeof req.query.code === 'string' ? req.query.code : undefined
     const state = typeof req.query.state === 'string' ? req.query.state : undefined
     const txToken = req.cookies?.oauth_tx as string | undefined
-    if (!code || !state || !txToken) return fail('Phiên đăng nhập không hợp lệ. Hãy thử lại.')
+    if (!code || !state || !txToken) return fail('The sign-in session is invalid. Try again.')
     const { payload: tx } = await jwtVerify(txToken, key, { issuer: 'outcome-app', audience: 'oauth-tx' })
-    if (tx.state !== state) return fail('Phiên đăng nhập không hợp lệ. Hãy thử lại.')
+    if (tx.state !== state) return fail('The sign-in session is invalid. Try again.')
 
     const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
       method: 'POST',
@@ -133,12 +133,12 @@ app.get('/auth/google/callback', async (req, res) => {
       }),
     })
     const tokens = (await tokenRes.json()) as { id_token?: string }
-    if (!tokenRes.ok || !tokens.id_token) return fail('Google từ chối đăng nhập.')
+    if (!tokenRes.ok || !tokens.id_token) return fail('Google refused the sign-in.')
     const { payload } = await jwtVerify(tokens.id_token, jwks, {
       issuer: ['https://accounts.google.com', 'accounts.google.com'],
       audience: GOOGLE_CLIENT_ID as string,
     })
-    if (!payload.sub || payload.email_verified === false) return fail('Tài khoản Google chưa xác minh email.')
+    if (!payload.sub || payload.email_verified === false) return fail('This Google account has no verified email.')
 
     const session = await new SignJWT({
       u: walletUsername(payload.sub),
@@ -152,9 +152,9 @@ app.get('/auth/google/callback', async (req, res) => {
       .setExpirationTime('12h')
       .sign(key)
     res.clearCookie('oauth_tx', { path: '/' })
-    res.type('html').send(page(post({ type: 'outcome-auth', token: session }), 'Đăng nhập thành công. Bạn có thể đóng cửa sổ này.'))
+    res.type('html').send(page(post({ type: 'outcome-auth', token: session }), 'Signed in. You can close this window.'))
   } catch {
-    fail('Không hoàn tất được đăng nhập. Hãy thử lại.')
+    fail('Sign-in could not be completed. Try again.')
   }
 })
 
@@ -169,12 +169,12 @@ app.get('/wallet/link', requireSession((_req, res, s) => {
 app.post('/wallet/link', requireSession((req, res, s) => {
   const address = (req.body as { address?: string } | undefined)?.address
   if (!address || !/^0x[0-9a-fA-F]{40}$/.test(address)) {
-    res.status(400).json({ error: 'Địa chỉ ví không hợp lệ' })
+    res.status(400).json({ error: 'Invalid wallet address' })
     return
   }
   const result = setLink(s.u, address)
   if (result === 'conflict') {
-    res.status(409).json({ error: 'Tài khoản này đã liên kết với một ví khác' })
+    res.status(409).json({ error: 'This account is already linked to another wallet' })
     return
   }
   res.json({ address, status: result })
@@ -182,7 +182,7 @@ app.post('/wallet/link', requireSession((req, res, s) => {
 
 app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
   console.error('server error', err instanceof Error ? err.message : 'unknown')
-  res.status(500).json({ error: 'Lỗi máy chủ' })
+  res.status(500).json({ error: 'Server error' })
 })
 
 app.listen(PORT, () => {

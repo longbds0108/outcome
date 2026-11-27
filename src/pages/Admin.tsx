@@ -1,12 +1,10 @@
 import { useState } from 'react'
-import Segmented from '@/components/Segmented'
-import { Reveal } from '@/components/Odds'
 import { Link } from 'react-router-dom'
-import ConnectSheet from '@/components/ConnectSheet'
+import { useConnect } from '@/components/ConnectModal'
 import CreateMarket from '@/components/admin/CreateMarket'
 import MarketActions from '@/components/admin/MarketActions'
-import { useIsAdmin } from '@/components/Layout'
-import { EmptyState, NotDeployed, PageHeading, Skeleton, TxLink } from '@/components/ui'
+import { EmptyState, NotDeployed, PageTitle, Skeleton, TxLink } from '@/components/ui'
+import { useIsAdmin } from '@/hooks/useIsAdmin'
 import { useMarkets } from '@/hooks/useMarkets'
 import { useAdminLog, type AdminEvent } from '@/hooks/useAdminLog'
 import { useActiveWallet } from '@/wallet/ActiveWallet'
@@ -14,102 +12,86 @@ import { formatDateTime, shortAddress } from '@/lib/format'
 import { FACTORY_ADDRESS, FACTORY_DEPLOY_BLOCK } from '@/config/network'
 
 const KIND_LABEL: Record<AdminEvent['kind'], string> = {
-  created: 'Tạo thị trường',
-  proposed: 'Đề xuất kết quả',
-  finalized: 'Chốt kết quả',
-  cancelled: 'Hủy thị trường',
+  created: 'Market created',
+  proposed: 'Result proposed',
+  finalized: 'Result confirmed',
+  cancelled: 'Market cancelled',
 }
+
+type Tab = 'create' | 'actions' | 'log'
 
 export default function Admin() {
   const wallet = useActiveWallet()
+  const { open: connect } = useConnect()
   const isOwner = useIsAdmin()
   const { data: markets, isLoading } = useMarkets()
   const { data: log, isLoading: loadingLog, isError: logError } = useAdminLog(markets?.map((m) => m.address))
-  const [sheet, setSheet] = useState(false)
-  const [tab, setTab] = useState<'create' | 'actions' | 'log'>('create')
+  const [tab, setTab] = useState<Tab>('create')
 
-  if (!FACTORY_ADDRESS) {
-    return <div className="space-y-5"><PageHeading title="Admin" kicker="Console" /><NotDeployed /></div>
-  }
+  if (!FACTORY_ADDRESS) return <div className="oc-stack"><PageTitle kicker="Console" title="Admin" /><NotDeployed /></div>
   if (!wallet.address) {
     return (
-      <div className="space-y-5">
-        <PageHeading title="Admin" kicker="Console" />
-        <EmptyState title="Kết nối ví quản trị" action={<button className="btn-primary" onClick={() => setSheet(true)}>Kết nối</button>}>
-          Tạo market, đề xuất, chốt hoặc hủy kết quả cần ví có vai trò tương ứng.
+      <div className="oc-stack">
+        <PageTitle kicker="Console" title="Admin" />
+        <EmptyState icon="passkey" title="Connect an operator wallet" action={<button className="oc-btn oc-btn--primary" onClick={connect}>Connect</button>}>
+          Creating markets and proposing, confirming or cancelling results each need the matching role.
         </EmptyState>
-        <ConnectSheet open={sheet} onClose={() => setSheet(false)} />
       </div>
     )
   }
 
   return (
-    <div>
-      <PageHeading kicker="Console" title="Admin" sub="Tạo thị trường và thao tác theo vai trò của ví đang dùng. Hợp đồng luôn kiểm tra lại quyền và thời gian." />
-      <div className="mb-5">
-        <Segmented
-          groupId="admin"
-          value={tab}
-          onChange={setTab}
-          options={[
-            { id: 'create', label: 'Tạo market' },
-            { id: 'actions', label: 'Thao tác', count: markets?.length },
-            { id: 'log', label: 'Lịch sử' },
-          ]}
-        />
+    <div className="oc-stack">
+      <PageTitle kicker="Console" title="Admin">Create markets and act on the roles this wallet holds. The contracts check every permission and time again.</PageTitle>
+      <div className="oc-tabs" role="tablist" aria-label="Admin sections" style={{ width: 'fit-content' }}>
+        <button role="tab" aria-selected={tab === 'create'} onClick={() => setTab('create')}>Create market</button>
+        <button role="tab" aria-selected={tab === 'actions'} onClick={() => setTab('actions')}>Actions<em>{markets?.length ?? '–'}</em></button>
+        <button role="tab" aria-selected={tab === 'log'} onClick={() => setTab('log')}>Log</button>
       </div>
 
       {tab === 'create' && (
-        <Reveal key="create" className="mx-auto max-w-2xl">
-          {isOwner ? (
-            <CreateMarket />
-          ) : (
-            <EmptyState title="Ví này không được tạo thị trường">
-              Chỉ chủ sở hữu factory mới tạo được market. Bạn vẫn có thể đề xuất, chốt hoặc hủy ở các market mà ví này giữ vai trò tương ứng.
+        <div style={{ maxWidth: 760 }}>
+          {isOwner ? <CreateMarket /> : (
+            <EmptyState icon="warn" title="This wallet cannot create markets">
+              Only the factory owner creates markets. You can still propose, confirm or cancel on markets where this wallet holds that role.
             </EmptyState>
           )}
-        </Reveal>
-      )}
-
-      {tab === 'actions' && (
-        <div className="space-y-4">
-          {isLoading && <Skeleton className="h-40" />}
-          {markets?.length === 0 && <EmptyState title="Chưa có thị trường nào">Tạo market đầu tiên ở tab Tạo market.</EmptyState>}
-          <div className="grid gap-4 md:grid-cols-2">
-            {markets?.map((m, i) => <Reveal key={m.address} index={i}><MarketActions market={m} /></Reveal>)}
-          </div>
         </div>
       )}
 
+      {tab === 'actions' && (
+        <>
+          {isLoading && <Skeleton height={180} />}
+          {markets?.length === 0 && <EmptyState icon="markets" title="No markets yet">Create the first one in Create market.</EmptyState>}
+          <div className="oc-feed">{markets?.map((m) => <MarketActions key={m.address} m={m} />)}</div>
+        </>
+      )}
+
       {tab === 'log' && (
-        <section className="card space-y-3 p-5 sm:p-6">
-          <h2 className="label !text-ink">Lịch sử thao tác</h2>
-          {loadingLog && <Skeleton className="h-28" />}
-          {logError && <p className="text-sm text-muted">Không tải được lịch sử. Thử lại sau.</p>}
-          {log && log.events.length === 0 && <p className="text-sm text-muted">Chưa có thao tác nào trong phạm vi đã quét.</p>}
-          <ul className="divide-y divide-line text-sm">
-            {log?.events.map((e) => (
-              <li key={`${e.hash}-${e.logIndex}`} className="flex flex-wrap items-center justify-between gap-2 py-3.5">
-                <div className="min-w-0">
-                  <div className="font-semibold">{KIND_LABEL[e.kind]}</div>
-                  <div className="truncate text-xs text-muted">{e.detail}</div>
-                  <div className="text-xs text-subtle">
-                    <span className="mono">{shortAddress(e.actor)}</span>
-                    {' · '}
-                    <Link className="underline underline-offset-2" to={`/markets/${e.market}`}>{shortAddress(e.market)}</Link>
-                    {e.timestamp && <> · {formatDateTime(e.timestamp)}</>}
-                  </div>
-                </div>
-                <TxLink hash={e.hash} />
-              </li>
-            ))}
-          </ul>
-          {log && !log.complete && (
-            <p className="text-xs text-subtle">Mới quét tới block {log.scannedFrom.toString()} (đầu chuỗi {log.head.toString()}). Lịch sử cũ hơn chưa được hiển thị.</p>
+        <section className="oc-label-block">
+          <div className="oc-eyebrow">Operator log</div>
+          {loadingLog && <Skeleton height={120} />}
+          {logError && <p className="oc-small oc-muted" style={{ margin: 0 }}>The log could not be loaded. Try again later.</p>}
+          {log && log.events.length === 0 && <p className="oc-small oc-muted" style={{ margin: 0 }}>No actions in the scanned range.</p>}
+          {log && log.events.length > 0 && (
+            <ul className="oc-hist">
+              {log.events.map((e) => (
+                <li key={`${e.hash}-${e.logIndex}`} style={{ gridTemplateColumns: 'minmax(0, 1fr) auto' }}>
+                  <span style={{ minWidth: 0 }}>
+                    <b style={{ fontWeight: 600 }}>{KIND_LABEL[e.kind]}</b>
+                    <small style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{e.detail}</small>
+                    <small>
+                      <span className="oc-data">{shortAddress(e.actor)}</span> · <Link className="oc-link oc-link--quiet" to={`/markets/${e.market}`}>{shortAddress(e.market)}</Link>
+                      {e.timestamp && <> · {formatDateTime(e.timestamp)}</>}
+                    </small>
+                  </span>
+                  <TxLink hash={e.hash} label="Tx" />
+                </li>
+              ))}
+            </ul>
           )}
-          {!FACTORY_DEPLOY_BLOCK && (
-            <p className="text-xs text-subtle">VITE_FACTORY_DEPLOY_BLOCK chưa được đặt nên chỉ hiển thị hoạt động gần đây.</p>
-          )}
+          {log && !log.complete && <p className="oc-note" style={{ margin: 0 }}>Scanned back to block {log.scannedFrom.toString()} (head {log.head.toString()}). Older actions are not shown.</p>}
+          {!FACTORY_DEPLOY_BLOCK && <p className="oc-note" style={{ margin: 0 }}>VITE_FACTORY_DEPLOY_BLOCK is not set, so only recent activity is shown.</p>}
         </section>
       )}
     </div>

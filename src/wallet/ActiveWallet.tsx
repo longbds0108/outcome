@@ -29,7 +29,7 @@ export function ActiveWalletProvider({ children }: { children: ReactNode }) {
 
   const evmExec = useCallback(
     async (calls: Call[], cb?: ExecCallbacks): Promise<Hex> => {
-      if (!walletClient || !evm.address || !publicClient) throw new Error('Ví chưa kết nối')
+      if (!walletClient || !evm.address || !publicClient) throw new Error('Wallet not connected')
       if (evm.chainId !== CHAIN_ID) await switchChainAsync({ chainId: CHAIN_ID })
       let last: Hex = '0x'
       for (let i = 0; i < calls.length; i++) {
@@ -56,7 +56,7 @@ export function ActiveWalletProvider({ children }: { children: ReactNode }) {
     if (embedded.account) return { kind: 'embedded', address: embedded.account.address, exec: embedded.send, batches: true }
     return {
       kind: null,
-      exec: () => Promise.reject(new Error('Chưa kết nối ví')),
+      exec: () => Promise.reject(new Error('No wallet connected')),
       batches: false,
     }
   }, [embedded.account, embedded.send, evm.address, evmConnected, evmExec])

@@ -3,16 +3,28 @@
 Agent notes. Keep this file current.
 
 ## Stack
-- Vite + React + TypeScript + Tailwind v3, React Router, wagmi v2 + RainbowKit, viem (pinned via `overrides` so Circle's SDK shares one copy).
+- Vite + React + TypeScript, plain CSS (Harbor Night, `src/styles/`), React Router, wagmi v2 + RainbowKit, viem (pinned via `overrides` so Circle's SDK shares one copy). No Tailwind.
+- Package manager is bun (`bun.lock`). `npm install` fails on the viem `overrides` entry; use `bun install`.
 - Contracts: Foundry, Solidity 0.8.28, `contracts/PredictionMarket.sol` and `contracts/PredictionMarketFactory.sol`. Tests in `contracts/test/` (112 passing).
 - Backend: `server/index.ts` (Express, run with `bun run server`, port 3001). Vite proxies `/api` to it. Handles Google OAuth (code + PKCE) and the Google account to embedded wallet link. No custody, no signing keys.
 - The chain is the source of truth: markets, positions, payouts, rules and evidence are all read from the contracts. No database.
 
 ## Design
-Dark editorial system taken from the IDagent repo: Inter Tight only, violet accent `#9b5de5`, square panels and buttons, mono-style uppercase labels, hairlines, floating header with a pill nav. Full rules in `.agents/skills/idagent-design/SKILL.md`. Yes = teal, No = coral, semantic only.
+The dapp uses Harbor Night from the prototype (spec `docs/design/outcome-design-spec.md`): blue-black surfaces, ivory text, one cyan action per view, mint YES, coral NO, amber for awaiting. Bricolage Grotesque (display), Instrument Sans (body), Geist Mono (numbers, labels). English UI only.
+- CSS lives in `src/styles/` (tokens, base, components, pages), ported from `prototype/src/*.css` with container queries turned into media queries (desktop from 900px). App-only additions are in `src/index.css`.
+- Icons: `src/components/icons.tsx` (copied from the prototype). No icon library.
+- `.agents/skills/idagent-design` describes the old violet IDagent look and no longer applies to `src/`.
 
 ## Outcome design prototype
-Clickable prototype with demo data at `/prototype/` (source `prototype/src/`, spec `docs/design/outcome-design-spec.md`). English UI, Harbor Night brand (blue-black, ivory, cyan action, mint YES, coral NO). Separate from the live dapp in `src/`.
+Clickable prototype with demo data at `/prototype/` (source `prototype/src/`). Kept as the design reference; the live dapp in `src/` now follows it.
+
+## App structure
+- `src/order/draft.tsx`: order draft (market, side, amount, step) above the routes, so it survives the connect box and the mobile sheet. After a guest connects, the order panel opens on Review.
+- `src/components/ConnectModal.tsx`: one connect box (`useConnect().open()`): EVM wallet via RainbowKit, or Google sign-in plus passkey.
+- `src/components/OrderPanel.tsx`: Edit, Review, signature, confirmation, then Placed / Failed / Cancelled. Closed markets show status, resolved markets show the claim.
+- `contracts/types.ts` `phaseOf` / `resultOf` map contract status to Open / Awaiting result / Resolved. An Open market past its close time already counts as awaiting.
+- `src/lib/` (format, errors, api, share) was missing from the first commits because `.gitignore` had `lib` (meant for Foundry). It is now `/lib`; the files were rebuilt from their call sites.
+- Not in the contract, so not in the UI yet: market topics, and an expected announcement time (the UI shows the on-chain result deadline instead).
 
 ## Arc Testnet deployment (demo admin)
 - Factory `0x075530cbeDb425d436fd11afCCA9c9E18Dd7Ac99`, deploy block 74220000 (tx `0x401ece58...e8187`). Set in `.env` as `VITE_FACTORY_ADDRESS` and `VITE_FACTORY_DEPLOY_BLOCK`.
@@ -33,4 +45,4 @@ Frontend (`.env`, public values only): `VITE_FACTORY_ADDRESS`, `VITE_FACTORY_DEP
 Server: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SESSION_SECRET` (32+ chars), `APP_ORIGIN` (optional). Google redirect URI: `<preview origin>/api/auth/google/callback`.
 
 ## Deployments
-None yet. Record the factory address, tx hash and block here after deploying.
+Arc Testnet factory: see "Arc Testnet deployment" above. No mainnet deployment.

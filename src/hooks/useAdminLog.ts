@@ -50,8 +50,8 @@ export function useAdminLog(markets: Address[] | undefined) {
           events.push({ kind: 'created', actor: l.args.creator as Address, market: l.args.market as Address, detail: l.args.question as string, hash: l.transactionHash, block: l.blockNumber, logIndex: l.logIndex })
         }
         for (const l of marketLogs) {
-          if (l.eventName === 'OutcomeProposed') events.push({ kind: 'proposed', actor: l.args.resolver as Address, market: l.address, detail: `${l.args.outcome === 1 ? 'Yes' : 'No'} · ${l.args.evidenceURI}`, hash: l.transactionHash, block: l.blockNumber, logIndex: l.logIndex })
-          else if (l.eventName === 'MarketFinalized') events.push({ kind: 'finalized', actor: l.args.finalizer as Address, market: l.address, detail: l.args.outcome === 1 ? 'Yes' : 'No', hash: l.transactionHash, block: l.blockNumber, logIndex: l.logIndex })
+          if (l.eventName === 'OutcomeProposed') events.push({ kind: 'proposed', actor: l.args.resolver as Address, market: l.address, detail: `${l.args.outcome === 1 ? 'YES' : 'NO'} · ${l.args.evidenceURI}`, hash: l.transactionHash, block: l.blockNumber, logIndex: l.logIndex })
+          else if (l.eventName === 'MarketFinalized') events.push({ kind: 'finalized', actor: l.args.finalizer as Address, market: l.address, detail: l.args.outcome === 1 ? 'YES' : 'NO', hash: l.transactionHash, block: l.blockNumber, logIndex: l.logIndex })
           else if (l.eventName === 'MarketCancelled') events.push({ kind: 'cancelled', actor: l.args.admin as Address, market: l.address, detail: l.args.reason as string, hash: l.transactionHash, block: l.blockNumber, logIndex: l.logIndex })
         }
         scannedFrom = from

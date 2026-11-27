@@ -1,164 +1,149 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { isAddress } from 'viem'
-import { ArrowLeft, Clock, ExternalLink } from 'lucide-react'
-import BetPanel from '@/components/BetPanel'
-import { OddsRing, Reveal } from '@/components/Odds'
-import PositionCard from '@/components/PositionCard'
-import ResultPanel, { RolesList } from '@/components/ResultPanel'
-import Segmented from '@/components/Segmented'
-import Sheet from '@/components/Sheet'
-import { ActionButton } from '@/components/ActionButton'
-import { EmptyState, PoolBar, SideTotals, Skeleton, StatStrip, StatusBadge } from '@/components/ui'
+import { Icon } from '@/components/icons'
+import OrderPanel from '@/components/OrderPanel'
+import PositionCard, { hasStake } from '@/components/PositionCard'
+import Timeline from '@/components/Timeline'
+import { Countdown, EmptyState, Overlay, PoolMeter, Skeleton, StatusPill } from '@/components/ui'
 import { useMarket, usePosition } from '@/hooks/useMarkets'
+import { DESKTOP, useMediaQuery } from '@/hooks/useMediaQuery'
 import { useNow } from '@/hooks/useNow'
+import { useOrderDraft } from '@/order/draft'
 import { useActiveWallet } from '@/wallet/ActiveWallet'
-import { poolOf, Status } from '@/contracts/types'
-import { formatDateTime, formatDuration, formatUsdc } from '@/lib/format'
-
-type Tab = 'rules' | 'progress' | 'details'
+import { phaseOf, poolOf, resultOf, type Market } from '@/contracts/types'
+import { explorerAddress } from '@/config/network'
+import { formatDateTime, formatDuration, formatUsdc, parseUsdcInput, shortAddress } from '@/lib/format'
 
 const isUrl = (v: string) => /^https?:\/\//.test(v)
 
 export default function MarketDetail() {
   const { id } = useParams()
   const address = id && isAddress(id) ? id : undefined
-  const { data: market, isLoading, isError } = useMarket(address)
+  const { data: m, isLoading, isError } = useMarket(address)
   const wallet = useActiveWallet()
   const { data: position } = usePosition(address, wallet.address)
+  const desktop = useMediaQuery(DESKTOP)
   const now = useNow()
-  const [tab, setTab] = useState<Tab>('rules')
+  const { draftFor } = useOrderDraft()
   const [sheet, setSheet] = useState(false)
 
   if (!address || isError) {
     return (
-      <EmptyState title="Không tìm thấy thị trường" action={<Link to="/markets" className="btn-ghost">Về danh sách</Link>}>
-        Địa chỉ không hợp lệ hoặc thị trường không tồn tại trên Arc Testnet.
+      <EmptyState icon="search" title="Market not found" action={<Link to="/markets" className="oc-btn oc-btn--ghost oc-btn--sm">Back to markets</Link>}>
+        The address is not valid or no market exists there on Arc Testnet.
       </EmptyState>
     )
   }
-  if (isLoading || !market) {
+  if (isLoading || !m) {
     return (
-      <div className="grid gap-5 lg:grid-cols-[1fr_400px]">
-        <Skeleton className="h-96" />
-        <Skeleton className="hidden h-96 lg:block" />
+      <div className="oc-detail">
+        <Skeleton height={420} />
+        {desktop && <Skeleton height={420} />}
       </div>
     )
   }
 
-  const open = market.status === Status.Open && now < market.closeTime
-  const left = market.closeTime - now
-  const hasPosition = position && (position.yesStake > 0n || position.noStake > 0n)
+  const phase = phaseOf(m, now)
+  const open = phase === 'open'
+  const draft = draftFor(m.address)
+  const drafted = Boolean(draft.side && parseUsdcInput(draft.amount) !== undefined)
+  const cta = open ? (drafted ? 'Continue order' : 'Place order') : phase === 'wait' ? 'Market status' : resultOf(m) === 'void' ? 'View refund' : 'View result'
+  const mine = hasStake(position) ? position : undefined
 
   return (
-    <div className="space-y-5">
-      <Link to="/markets" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-muted transition-colors hover:text-ink">
-        <ArrowLeft className="size-4" /> Thị trường
-      </Link>
+    <div className="oc-stack">
+      <Link to="/markets" className="oc-crumb"><Icon name="back" size={16} /> Markets</Link>
+      <div className="oc-detail">
+        <div className="oc-stack">
+          <div className="oc-row">
+            <span className="oc-tag"><Icon name="pool" size={16} />Arc · USDC</span>
+            <StatusPill m={m} />
+          </div>
+          <h1 className="oc-display oc-h1" style={{ margin: 0, textWrap: 'balance' }}>{m.question}</h1>
 
-      <div className="grid items-start gap-5 lg:grid-cols-[1fr_400px]">
-        <div className="space-y-5">
-          <Reveal>
-            <section className="card space-y-6 overflow-hidden p-5 sm:p-7">
-              <div className="accent-strip absolute inset-x-0 top-0" />
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <StatusBadge status={market.status} />
-                <span className="flex items-center gap-1.5 text-xs font-medium text-subtle">
-                  <Clock className="size-3.5" />
-                  {open ? `Còn ${formatDuration(left)} đến giờ đóng lệnh` : `Đóng lệnh ${formatDateTime(market.closeTime)}`}
-                </span>
-              </div>
+          <div className="oc-facts">
+            <div><span className="oc-eyebrow">{open ? 'Orders close in' : 'Orders closed'}</span><b>{open ? <Countdown ts={m.closeTime} /> : formatDateTime(m.closeTime).split(',')[0]}</b></div>
+            <div><span className="oc-eyebrow">Pool</span><b>{formatUsdc(poolOf(m), 2)} USDC</b></div>
+            <div><span className="oc-eyebrow">Min order</span><b>{formatUsdc(m.minStake, 6)} USDC</b></div>
+          </div>
 
-              <h1 className="sp-display text-[clamp(2rem,4.6vw,3.4rem)] !leading-[1.12]">{market.question}</h1>
-
-              <div className="flex items-center gap-5 sm:gap-8">
-                <OddsRing yes={market.totalYes} no={market.totalNo} size={112} />
-                <div className="min-w-0 flex-1 space-y-4">
-                  <SideTotals yes={market.totalYes} no={market.totalNo} large />
-                  <PoolBar yes={market.totalYes} no={market.totalNo} tall />
-                </div>
-              </div>
-
-              <StatStrip
-                items={[
-                  { label: 'Tổng pool', value: <>{formatUsdc(poolOf(market))} <span className="text-xs font-medium text-subtle">USDC</span></> },
-                  { label: 'Đóng lệnh', value: <span className="text-sm leading-tight">{formatDateTime(market.closeTime)}</span> },
-                  { label: 'Hạn chốt', value: <span className="text-sm leading-tight">{formatDateTime(market.resolveDeadline)}</span> },
-                ]}
-              />
-            </section>
-          </Reveal>
-
-          {hasPosition && (
-            <div className="lg:hidden">
-              <PositionCard market={market} position={position} link={false} />
+          <div className="oc-label-block">
+            <div className="oc-eyebrow">Pool split by USDC</div>
+            {poolOf(m) > 0n ? <PoolMeter yes={m.totalYes} no={m.totalNo} large caption={false} /> : <div className="oc-small oc-muted">No USDC in the pool yet.</div>}
+            <div className="oc-note">
+              YES {formatUsdc(m.totalYes, 2)} USDC · NO {formatUsdc(m.totalNo, 2)} USDC. This is the share of money on each side, not a forecast. {open ? 'It moves as people order until the market closes.' : 'This was the final split when orders closed.'}
             </div>
-          )}
+          </div>
 
-          <section className="card space-y-5 p-5 sm:p-7">
-            <Segmented
-              groupId="detail"
-              value={tab}
-              onChange={setTab}
-              full
-              options={[
-                { id: 'rules', label: 'Quy tắc' },
-                { id: 'progress', label: 'Tiến độ' },
-                { id: 'details', label: 'Chi tiết' },
-              ]}
-            />
-            {tab === 'rules' && (
-              <div className="space-y-4">
-                <p className="whitespace-pre-line text-base leading-relaxed text-ink-2">{market.rules}</p>
-                {market.source && (
-                  <p className="text-sm">
-                    <span className="text-muted">Nguồn công bố: </span>
-                    {isUrl(market.source) ? (
-                      <a className="inline-flex items-center gap-1 break-all font-semibold underline underline-offset-2" href={market.source} target="_blank" rel="noreferrer noopener">
-                        {market.source} <ExternalLink className="size-3 shrink-0" />
-                      </a>
-                    ) : (
-                      market.source
-                    )}
-                  </p>
-                )}
-              </div>
-            )}
-            {tab === 'progress' && <ResultPanel market={market} />}
-            {tab === 'details' && (
-              <div className="space-y-4">
-                <div className="inner space-y-3 p-4">
-                  <RolesList market={market} />
-                </div>
-                <div className="flex justify-between gap-3 text-xs">
-                  <span className="text-muted">Hash quy tắc</span>
-                  <span className="mono">{market.rulesHash.slice(0, 10)}…{market.rulesHash.slice(-6)}</span>
-                </div>
-                <div className="flex justify-between gap-3 text-xs">
-                  <span className="text-muted">Đặt tối thiểu</span>
-                  <span className="tabular-nums">{formatUsdc(market.minStake, 6)} USDC</span>
-                </div>
-                <p className="text-xs text-subtle">Quy tắc, mốc thời gian và vai trò được khóa khi tạo market và không sửa được.</p>
-              </div>
-            )}
+          {mine && <PositionCard m={m} p={mine} link={false} />}
+
+          <section className="oc-stack">
+            <h2 className="oc-display oc-h3" style={{ margin: 0 }}>Rules</h2>
+            <div className="oc-prose">{m.rules.split('\n').filter((l) => l.trim()).map((r, i) => <p key={i}>{r}</p>)}</div>
+          </section>
+
+          <section className="oc-stack">
+            <h2 className="oc-display oc-h3" style={{ margin: 0 }}>Resolution source</h2>
+            <Source m={m} />
+          </section>
+
+          <section className="oc-stack">
+            <h2 className="oc-display oc-h3" style={{ margin: 0 }}>Timeline</h2>
+            <Timeline m={m} />
           </section>
         </div>
 
-        <aside className="hidden space-y-5 lg:sticky lg:top-24 lg:block">
-          <BetPanel market={market} />
-          {hasPosition && <PositionCard market={market} position={position} link={false} />}
-        </aside>
+        {desktop && (
+          <aside className="oc-detail__aside">
+            <div className="oc-surface oc-pad"><OrderPanel m={m} position={position} /></div>
+          </aside>
+        )}
       </div>
 
-      {/* Mobile: one primary action pinned above the tab bar, the form opens in a sheet. */}
-      <div className="fixed inset-x-0 z-20 px-4 lg:hidden" style={{ bottom: 'calc(3.5rem + env(safe-area-inset-bottom) + 0.5rem)' }}>
-        <ActionButton className="mx-auto flex w-full max-w-md shadow-[0_10px_30px_rgba(0,0,0,0.5)]" onClick={() => setSheet(true)}>
-          {open ? 'Đặt vị thế' : 'Xem trạng thái'}
-        </ActionButton>
+      {!desktop && (
+        <>
+          <div className="oc-mobile-cta">
+            <button className="oc-btn oc-btn--primary oc-btn--lg oc-btn--block" onClick={() => setSheet(true)}>{cta}</button>
+          </div>
+          {sheet && (
+            <Overlay kind="modal" title={open ? 'Place order' : 'Market status'} onClose={() => setSheet(false)}>
+              <OrderPanel m={m} position={position} onDone={() => setSheet(false)} />
+            </Overlay>
+          )}
+        </>
+      )}
+    </div>
+  )
+}
+
+function Source({ m }: { m: Market }) {
+  const roles: [string, string][] = [
+    ['Resolver (proposes)', m.resolver],
+    ['Finalizer (confirms)', m.finalizer],
+    ['Admin (can cancel)', m.admin],
+  ]
+  return (
+    <div className="oc-label-block">
+      <div className="oc-row" style={{ flexWrap: 'nowrap', alignItems: 'flex-start' }}>
+        <Icon name="receipt" size={20} style={{ color: 'var(--oc-cyan)', flex: 'none', marginTop: 2 }} />
+        {m.source ? (
+          isUrl(m.source) ? <a className="oc-link" href={m.source} target="_blank" rel="noreferrer noopener">{m.source}</a> : <b>{m.source}</b>
+        ) : (
+          <span className="oc-muted">No source was named. Read the rules for how the result is decided.</span>
+        )}
       </div>
-      <Sheet open={sheet} onClose={() => setSheet(false)} title={open ? 'Đặt vị thế' : 'Thị trường đã đóng'}>
-        <BetPanel market={market} plain />
-      </Sheet>
+      <div className="oc-note">
+        A resolver proposes the result with evidence. After a review window of {formatDuration(m.challengeWindow)}, a separate finalizer confirms it. If no result is confirmed by the deadline, or the market is cancelled, every stake is refunded.
+      </div>
+      <dl className="oc-rows">
+        {roles.map(([label, addr]) => (
+          <div key={label}><dt>{label}</dt><dd><a className="oc-link oc-link--quiet" href={explorerAddress(addr)} target="_blank" rel="noreferrer">{shortAddress(addr)}</a></dd></div>
+        ))}
+        <div><dt>Market contract</dt><dd><a className="oc-link oc-link--quiet" href={explorerAddress(m.address)} target="_blank" rel="noreferrer">{shortAddress(m.address)}</a></dd></div>
+        <div><dt>Rules hash</dt><dd title={m.rulesHash}>{m.rulesHash.slice(0, 10)}…{m.rulesHash.slice(-6)}</dd></div>
+      </dl>
+      <div className="oc-note">Rules, times and roles are locked when the market is created and cannot be edited.</div>
     </div>
   )
 }

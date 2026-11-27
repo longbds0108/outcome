@@ -11,14 +11,20 @@ import { ARC_RPC_URL, WALLETCONNECT_PROJECT_ID, arcChain } from '@/config/networ
 
 const appName = 'Outcome'
 
+// MetaMask falls back to WalletConnect when its extension is missing, so without a
+// project ID it is only listed when injected.
+const hasMetaMask =
+  typeof window !== 'undefined' && Boolean((window as { ethereum?: { isMetaMask?: boolean } }).ethereum?.isMetaMask)
+
 // WalletConnect-based wallets only appear when a real project ID is configured.
 const wallets = WALLETCONNECT_PROJECT_ID
   ? [injectedWallet, metaMaskWallet, coinbaseWallet, rainbowWallet, walletConnectWallet]
-  : [injectedWallet, metaMaskWallet, coinbaseWallet]
+  : [injectedWallet, ...(hasMetaMask ? [metaMaskWallet] : []), coinbaseWallet]
 
-const connectors = connectorsForWallets([{ groupName: 'Ví EVM', wallets }], {
+// RainbowKit throws on an empty projectId even when no listed wallet uses WalletConnect.
+const connectors = connectorsForWallets([{ groupName: 'EVM wallets', wallets }], {
   appName,
-  projectId: WALLETCONNECT_PROJECT_ID ?? '',
+  projectId: WALLETCONNECT_PROJECT_ID ?? 'walletconnect-not-configured',
 })
 
 export const wagmiConfig = createConfig({

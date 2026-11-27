@@ -11,4 +11,4 @@ console.jsonl
 *.log
 server/data
 .outcome-demo
-lib
+/lib

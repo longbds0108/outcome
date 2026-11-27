@@ -87,4 +87,4 @@ Prototype controls: Guest / EVM / Google account state, and the result of the ne
 | `ConnectModal.tsx` | `src/components/ConnectSheet.tsx` (RainbowKit and Google plus passkey) |
 | `pages/*` | `src/pages/*` |
 
-Open items for the code step: keep order draft in app state across connect; replace demo fee with the real estimate; Awaiting result needs an optional announcement time field on the market; English copy replaces the current Vietnamese strings; the existing dapp is not changed by this deliverable.
+Code step status (2026-11-27): ported to `src/`. Done: order draft kept across connect, real fee estimate, explicit Review step and failed / cancelled states, English copy. Still open: topics (no category field on the market contract) and an optional announcement time (the UI shows the on-chain result deadline instead).

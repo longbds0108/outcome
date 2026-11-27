@@ -13,16 +13,7 @@ export const Status = {
 } as const
 export type StatusValue = (typeof Status)[keyof typeof Status]
 
-export const STATUS_LABEL: Record<number, string> = {
-  [Status.Open]: 'Đang mở',
-  [Status.Closed]: 'Chờ kết quả',
-  [Status.Proposed]: 'Đã đề xuất',
-  [Status.Finalized]: 'Đã chốt',
-  [Status.Cancelled]: 'Đã hủy',
-  [Status.Expired]: 'Hết hạn chưa chốt',
-}
-
-export const sideLabel = (s: number) => (s === Side.Yes ? 'Yes' : s === Side.No ? 'No' : '—')
+export const sideLabel = (s: number) => (s === Side.Yes ? 'YES' : s === Side.No ? 'NO' : '—')
 
 export interface Market {
   address: Address
@@ -57,3 +48,23 @@ export interface Position {
 }
 
 export const poolOf = (m: Pick<Market, 'totalYes' | 'totalNo'>) => m.totalYes + m.totalNo
+
+/** The three buckets the UI shows: taking orders, waiting on a result, or settled (resolved, cancelled or expired). */
+export type Phase = 'open' | 'wait' | 'resolved'
+
+/** Chain status can lag the clock between refreshes, so an Open market past its close time already counts as waiting. */
+export function phaseOf(m: Pick<Market, 'status' | 'closeTime'>, now: number): Phase {
+  if (m.status === Status.Open) return now < m.closeTime ? 'open' : 'wait'
+  if (m.status === Status.Closed || m.status === Status.Proposed) return 'wait'
+  return 'resolved'
+}
+
+/** Settled result: a winning side, or void when every stake is refundable. */
+export type Result = 'yes' | 'no' | 'void'
+
+export function resultOf(m: Pick<Market, 'status' | 'winningSide' | 'isRefund'>): Result | undefined {
+  if (m.status === Status.Cancelled || m.status === Status.Expired) return 'void'
+  if (m.status !== Status.Finalized) return undefined
+  if (m.isRefund) return 'void'
+  return m.winningSide === Side.Yes ? 'yes' : 'no'
+}

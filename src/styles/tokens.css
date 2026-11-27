@@ -1,0 +1,49 @@
+/* Outcome brand tokens ("Harbor Night"). Mirrors prototype/src/tokens.css and docs/design/outcome-design-spec.md. */
+:root {
+  /* Surfaces: blue-black, lifted in four steps */
+  --oc-bg: #061219;
+  --oc-bg-2: #0a1b25;
+  --oc-bg-3: #0f2633;
+  --oc-bg-4: #153245;
+  --oc-line: #1a3341;
+  --oc-line-2: #264a5e;
+
+  /* Text: ivory, never pure white */
+  --oc-ivory: #f2eee3;
+  --oc-ivory-2: #bccace;
+  --oc-mute: #8ca4ad;
+  --oc-faint: #62808b; /* non-essential metadata only, 4:1 */
+
+  /* Action: cyan. One primary action per view. */
+  --oc-cyan: #29d3ee;
+  --oc-cyan-hi: #6ce4f7;
+  --oc-cyan-ink: #031a22;
+  --oc-cyan-soft: rgba(41, 211, 238, 0.12);
+
+  /* Outcome colours. Always paired with a text label (YES / NO). */
+  --oc-yes: #4fe3a8; /* mint */
+  --oc-yes-ink: #04231a;
+  --oc-yes-soft: rgba(79, 227, 168, 0.12);
+  --oc-no: #ff6f61; /* coral */
+  --oc-no-ink: #2b0a07;
+  --oc-no-soft: rgba(255, 111, 97, 0.13);
+
+  /* Status */
+  --oc-wait: #f2c14e; /* awaiting result */
+  --oc-wait-soft: rgba(242, 193, 78, 0.12);
+
+  /* Type */
+  --oc-font-display: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', ui-sans-serif, sans-serif;
+  --oc-font-body: 'Instrument Sans Variable', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+  --oc-font-data: 'Geist Mono Variable', 'Geist Mono', ui-monospace, Menlo, monospace;
+
+  /* Shape: the "question flag" corner (tight bottom-left) is the product signature */
+  --oc-r-card: 16px 16px 16px 4px;
+  --oc-r-ctl: 11px;
+  --oc-r-chip: 8px;
+
+  /* Elevation and motion */
+  --oc-shadow-1: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 10px 30px rgba(0, 0, 0, 0.28);
+  --oc-shadow-2: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 24px 60px rgba(0, 0, 0, 0.45);
+  --oc-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
